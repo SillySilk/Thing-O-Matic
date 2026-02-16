@@ -5,15 +5,20 @@ import { useProjectConfig } from '@/lib/context/ProjectConfigContext';
 import { ProjectVideoPlayer } from '@/components/video/ProjectVideoPlayer';
 import SceneListSidebar from '@/components/editor/SceneListSidebar';
 import PropertiesPanel from '@/components/editor/PropertiesPanel';
+import MediaLibraryDrawer from '@/components/editor/MediaLibraryDrawer';
+import { projectTemplates, TEMPLATE_CATEGORIES } from '@/lib/templates/project-templates';
+import type { TemplateCategory, ProjectTemplate } from '@/lib/templates/project-templates';
 
 export default function EditorShell() {
   const {
     project, undo, redo, canUndo, canRedo,
     addScene, removeScene, reorderScenes, updateScene,
     updateSceneConfig, updateGlobalStyle, updateGlobalColors, updateFormat, updateAudio, updateTransition,
+    loadTemplate, resetProject,
   } = useProjectConfig();
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
   const [mediaDrawerOpen, setMediaDrawerOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState<TemplateCategory | 'All'>('All');
 
   const selectedScene = project.scenes.find((s) => s.id === selectedSceneId) ?? null;
   const hasScenes = project.scenes.length > 0;
@@ -67,18 +72,16 @@ export default function EditorShell() {
         </aside>
 
         {/* Center - Video preview */}
-        <main className="flex-1 flex items-center justify-center p-6 overflow-y-auto">
+        <main className={`flex-1 overflow-y-auto ${hasScenes ? 'flex items-center justify-center p-6' : 'p-6'}`}>
           {hasScenes ? (
             <ProjectVideoPlayer project={project} className="w-full max-w-3xl" />
           ) : (
-            <div className="w-full max-w-3xl aspect-video bg-gray-900 rounded-xl flex items-center justify-center border border-gray-800">
-              <div className="text-center">
-                <svg className="w-12 h-12 text-gray-700 mx-auto mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                <p className="text-gray-500 text-sm">Add scenes to preview your video</p>
-              </div>
-            </div>
+            <TemplatePicker
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+              onSelectTemplate={(template) => loadTemplate(structuredClone(template.project))}
+              onStartFromScratch={resetProject}
+            />
           )}
         </main>
 
@@ -116,11 +119,135 @@ export default function EditorShell() {
           </svg>
         </button>
         {mediaDrawerOpen && (
-          <div className="h-48 bg-gray-900 border-t border-gray-800 overflow-y-auto">
-            <div className="p-4 text-sm text-gray-500">Media library content</div>
-          </div>
+          <MediaLibraryDrawer
+            project={project}
+            onAssignMedia={(url) => {
+              if (selectedScene) {
+                updateSceneConfig(selectedScene.id, { backgroundImage: url });
+              }
+            }}
+          />
         )}
       </div>
     </div>
+  );
+}
+
+/* ---------- Template Picker (empty-state center panel) ---------- */
+
+interface TemplatePickerProps {
+  selectedCategory: TemplateCategory | 'All';
+  onSelectCategory: (cat: TemplateCategory | 'All') => void;
+  onSelectTemplate: (template: ProjectTemplate) => void;
+  onStartFromScratch: () => void;
+}
+
+function TemplatePicker({
+  selectedCategory,
+  onSelectCategory,
+  onSelectTemplate,
+  onStartFromScratch,
+}: TemplatePickerProps): React.ReactNode {
+  const filteredTemplates =
+    selectedCategory === 'All'
+      ? projectTemplates
+      : projectTemplates.filter((t) => t.category === selectedCategory);
+
+  const categories: Array<TemplateCategory | 'All'> = ['All', ...TEMPLATE_CATEGORIES];
+
+  return (
+    <div className="w-full max-w-2xl mx-auto">
+      {/* Heading */}
+      <div className="text-center mb-6">
+        <h2 className="text-2xl font-bold mb-1">Start Creating</h2>
+        <p className="text-gray-400 text-sm">Choose a template or start from scratch</p>
+      </div>
+
+      {/* Start from Scratch */}
+      <div className="mb-6 flex justify-center">
+        <button
+          type="button"
+          onClick={onStartFromScratch}
+          className="px-5 py-2.5 rounded-lg border border-dashed border-gray-600 text-gray-300 text-sm hover:border-gray-400 hover:text-white transition-colors"
+        >
+          Start from Scratch
+        </button>
+      </div>
+
+      {/* Category filter pills */}
+      <div className="flex flex-wrap gap-2 mb-6 justify-center">
+        {categories.map((cat) => (
+          <button
+            key={cat}
+            type="button"
+            onClick={() => onSelectCategory(cat)}
+            className={`px-3 py-1.5 rounded-full text-xs font-medium transition-colors ${
+              selectedCategory === cat
+                ? 'bg-blue-600 text-white'
+                : 'bg-gray-800 text-gray-400 hover:bg-gray-700 hover:text-gray-200'
+            }`}
+          >
+            {cat}
+          </button>
+        ))}
+      </div>
+
+      {/* Template grid */}
+      <div className="grid grid-cols-2 gap-4">
+        {filteredTemplates.map((template) => (
+          <TemplateCard
+            key={template.id}
+            template={template}
+            onSelect={() => onSelectTemplate(template)}
+          />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Template Card ---------- */
+
+interface TemplateCardProps {
+  template: ProjectTemplate;
+  onSelect: () => void;
+}
+
+function TemplateCard({ template, onSelect }: TemplateCardProps): React.ReactNode {
+  const colors = template.project.globalStyle.defaultColors;
+
+  return (
+    <button
+      type="button"
+      onClick={onSelect}
+      className="text-left bg-gray-900 border border-gray-800 rounded-xl p-4 hover:border-gray-600 hover:bg-gray-850 transition-colors group"
+    >
+      {/* Name */}
+      <h3 className="font-bold text-sm mb-1 group-hover:text-white">{template.name}</h3>
+
+      {/* Badges */}
+      <div className="flex items-center gap-2 mb-2">
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">
+          {template.sceneCount} {template.sceneCount === 1 ? 'scene' : 'scenes'}
+        </span>
+        <span className="text-[11px] px-2 py-0.5 rounded-full bg-gray-800 text-gray-400">
+          {template.category}
+        </span>
+      </div>
+
+      {/* Description */}
+      <p className="text-xs text-gray-500 mb-3 line-clamp-2">{template.description}</p>
+
+      {/* Color swatches */}
+      <div className="flex gap-1.5">
+        {Object.values(colors).map((color, i) => (
+          <span
+            key={i}
+            className="w-5 h-5 rounded-full border border-gray-700"
+            style={{ backgroundColor: color }}
+          />
+        ))}
+      </div>
+    </button>
   );
 }
