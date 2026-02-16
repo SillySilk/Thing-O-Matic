@@ -5,6 +5,7 @@ import type { SceneDefinition, SceneConfig } from '@/lib/types/scenes';
 import type { ProjectConfig, GlobalStyle, AudioConfig } from '@/lib/types/project-config';
 import type { AspectRatio } from '@/lib/types/video-config';
 import SceneContentEditor from '@/components/wizard/SceneContentEditor';
+import SceneMediaTab from '@/components/editor/SceneMediaTab';
 
 type SceneTab = 'content' | 'media' | 'style';
 type GlobalTab = 'colors' | 'format' | 'audio' | 'export';
@@ -83,7 +84,12 @@ function ScenePanel({
           />
         );
       case 'media':
-        return <p className="text-sm text-gray-500">Media uploads coming soon...</p>;
+        return (
+          <SceneMediaTab
+            scene={scene}
+            onUpdateConfig={(updates) => onUpdateSceneConfig(scene.id, updates)}
+          />
+        );
       case 'style':
         return <p className="text-sm text-gray-500">Style overrides coming soon...</p>;
     }
