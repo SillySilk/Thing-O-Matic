@@ -3,9 +3,10 @@
 import { useState } from 'react';
 import { useProjectConfig } from '@/lib/context/ProjectConfigContext';
 import { ProjectVideoPlayer } from '@/components/video/ProjectVideoPlayer';
+import SceneListSidebar from '@/components/editor/SceneListSidebar';
 
 export default function EditorShell() {
-  const { project, undo, redo, canUndo, canRedo } = useProjectConfig();
+  const { project, undo, redo, canUndo, canRedo, addScene, removeScene, reorderScenes, updateScene } = useProjectConfig();
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
   const [mediaDrawerOpen, setMediaDrawerOpen] = useState(false);
 
@@ -48,7 +49,15 @@ export default function EditorShell() {
       <div className="flex flex-1 min-h-0">
         {/* Left sidebar - Scene list */}
         <aside className="w-52 border-r border-gray-800 bg-gray-900 overflow-y-auto shrink-0">
-          <div className="p-4 text-sm text-gray-500">Scene list</div>
+          <SceneListSidebar
+            scenes={project.scenes}
+            selectedSceneId={selectedSceneId}
+            onSelectScene={setSelectedSceneId}
+            onAddScene={addScene}
+            onRemoveScene={removeScene}
+            onReorderScenes={reorderScenes}
+            onUpdateScene={updateScene}
+          />
         </aside>
 
         {/* Center - Video preview */}
