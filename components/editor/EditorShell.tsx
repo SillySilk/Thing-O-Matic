@@ -10,7 +10,7 @@ export default function EditorShell() {
   const {
     project, undo, redo, canUndo, canRedo,
     addScene, removeScene, reorderScenes, updateScene,
-    updateSceneConfig, updateGlobalStyle, updateGlobalColors, updateFormat, updateAudio,
+    updateSceneConfig, updateGlobalStyle, updateGlobalColors, updateFormat, updateAudio, updateTransition,
   } = useProjectConfig();
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
   const [mediaDrawerOpen, setMediaDrawerOpen] = useState(false);
@@ -92,6 +92,8 @@ export default function EditorShell() {
             onUpdateGlobalColors={updateGlobalColors}
             onUpdateFormat={updateFormat}
             onUpdateAudio={updateAudio}
+            onUpdateScene={updateScene}
+            onUpdateTransition={updateTransition}
           />
         </aside>
       </div>

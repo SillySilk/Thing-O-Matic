@@ -2,11 +2,12 @@
 
 import { useState } from 'react';
 import type { SceneDefinition, SceneConfig } from '@/lib/types/scenes';
-import type { ProjectConfig, GlobalStyle, AudioConfig } from '@/lib/types/project-config';
+import type { ProjectConfig, GlobalStyle, AudioConfig, TransitionEntry } from '@/lib/types/project-config';
 import type { AspectRatio } from '@/lib/types/video-config';
 import SceneContentEditor from '@/components/wizard/SceneContentEditor';
 import SceneMediaTab from '@/components/editor/SceneMediaTab';
 import SceneStyleTab from '@/components/editor/SceneStyleTab';
+import GlobalSettingsPanel from '@/components/editor/GlobalSettingsPanel';
 
 type SceneTab = 'content' | 'media' | 'style';
 type GlobalTab = 'colors' | 'format' | 'audio' | 'export';
@@ -19,6 +20,8 @@ interface PropertiesPanelProps {
   onUpdateGlobalColors: (updates: Partial<GlobalStyle['defaultColors']>) => void;
   onUpdateFormat: (aspectRatio: AspectRatio) => void;
   onUpdateAudio: (updates: Partial<AudioConfig>) => void;
+  onUpdateScene: (sceneId: string, updates: Partial<SceneDefinition>) => void;
+  onUpdateTransition: (fromSceneId: string, toSceneId: string, type: TransitionEntry['type']) => void;
 }
 
 const SCENE_TABS: SceneTab[] = ['content', 'media', 'style'];
@@ -112,21 +115,24 @@ function ScenePanel({
   );
 }
 
-function GlobalPanel(): React.JSX.Element {
+function GlobalPanel({
+  project,
+  onUpdateGlobalStyle,
+  onUpdateGlobalColors,
+  onUpdateFormat,
+  onUpdateAudio,
+  onUpdateScene,
+  onUpdateTransition,
+}: {
+  project: ProjectConfig;
+  onUpdateGlobalStyle: (updates: Partial<GlobalStyle>) => void;
+  onUpdateGlobalColors: (updates: Partial<GlobalStyle['defaultColors']>) => void;
+  onUpdateFormat: (aspectRatio: AspectRatio) => void;
+  onUpdateAudio: (updates: Partial<AudioConfig>) => void;
+  onUpdateScene: (sceneId: string, updates: Partial<SceneDefinition>) => void;
+  onUpdateTransition: (fromSceneId: string, toSceneId: string, type: TransitionEntry['type']) => void;
+}): React.JSX.Element {
   const [globalTab, setGlobalTab] = useState<GlobalTab>('colors');
-
-  function renderTabContent(): React.JSX.Element {
-    switch (globalTab) {
-      case 'colors':
-        return <p className="text-sm text-gray-500">Color settings coming soon...</p>;
-      case 'format':
-        return <p className="text-sm text-gray-500">Format settings coming soon...</p>;
-      case 'audio':
-        return <p className="text-sm text-gray-500">Audio settings coming soon...</p>;
-      case 'export':
-        return <p className="text-sm text-gray-500">Export settings coming soon...</p>;
-    }
-  }
 
   return (
     <>
@@ -135,7 +141,16 @@ function GlobalPanel(): React.JSX.Element {
       </div>
       <TabBar tabs={GLOBAL_TABS} activeTab={globalTab} onTabChange={setGlobalTab} />
       <div className="flex-1 overflow-y-auto p-4">
-        {renderTabContent()}
+        <GlobalSettingsPanel
+          activeTab={globalTab}
+          project={project}
+          onUpdateGlobalStyle={onUpdateGlobalStyle}
+          onUpdateGlobalColors={onUpdateGlobalColors}
+          onUpdateFormat={onUpdateFormat}
+          onUpdateAudio={onUpdateAudio}
+          onUpdateScene={onUpdateScene}
+          onUpdateTransition={onUpdateTransition}
+        />
       </div>
     </>
   );
@@ -143,14 +158,29 @@ function GlobalPanel(): React.JSX.Element {
 
 export default function PropertiesPanel({
   selectedScene,
+  project,
   onUpdateSceneConfig,
+  onUpdateGlobalStyle,
+  onUpdateGlobalColors,
+  onUpdateFormat,
+  onUpdateAudio,
+  onUpdateScene,
+  onUpdateTransition,
 }: PropertiesPanelProps): React.JSX.Element {
   return (
     <div className="flex flex-col h-full">
       {selectedScene ? (
         <ScenePanel scene={selectedScene} onUpdateSceneConfig={onUpdateSceneConfig} />
       ) : (
-        <GlobalPanel />
+        <GlobalPanel
+          project={project}
+          onUpdateGlobalStyle={onUpdateGlobalStyle}
+          onUpdateGlobalColors={onUpdateGlobalColors}
+          onUpdateFormat={onUpdateFormat}
+          onUpdateAudio={onUpdateAudio}
+          onUpdateScene={onUpdateScene}
+          onUpdateTransition={onUpdateTransition}
+        />
       )}
     </div>
   );
