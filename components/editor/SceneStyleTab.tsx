@@ -1,6 +1,6 @@
 'use client';
 
-import type { SceneDefinition, SceneConfig } from '@/lib/types/scenes';
+import type { SceneDefinition, SceneConfig, ContentPosition } from '@/lib/types/scenes';
 import type { BackgroundPattern } from '@/lib/utils/backgrounds';
 import { ANIMATION_STYLES } from '@/lib/types/video-config';
 import type { AnimationStyle } from '@/lib/types/video-config';
@@ -141,6 +141,57 @@ function AnimationFeelSection({
   );
 }
 
+const POSITIONS: ContentPosition[] = [
+  'top-left', 'top-center', 'top-right',
+  'center-left', 'center', 'center-right',
+  'bottom-left', 'bottom-center', 'bottom-right',
+];
+
+function ContentPositionSection({
+  activePosition,
+  onSelect,
+}: {
+  activePosition: ContentPosition | undefined;
+  onSelect: (pos: ContentPosition) => void;
+}): React.JSX.Element {
+  const current = activePosition ?? 'center';
+
+  return (
+    <section>
+      <SectionHeading>Content Position</SectionHeading>
+      <div className="grid grid-cols-3 gap-1 w-28 mx-auto">
+        {POSITIONS.map((pos) => {
+          const isActive = current === pos;
+          return (
+            <button
+              key={pos}
+              type="button"
+              onClick={() => onSelect(pos)}
+              className={`w-8 h-8 rounded-md border transition-colors flex items-center justify-center ${
+                isActive
+                  ? 'border-blue-500 bg-blue-500/30'
+                  : 'border-gray-700 bg-gray-900 hover:border-gray-500'
+              }`}
+              title={pos}
+            >
+              <span className={`w-2 h-2 rounded-full ${isActive ? 'bg-blue-400' : 'bg-gray-600'}`} />
+            </button>
+          );
+        })}
+      </div>
+      {current !== 'center' && (
+        <button
+          type="button"
+          onClick={() => onSelect('center')}
+          className="text-[10px] text-gray-500 hover:text-gray-300 transition-colors mt-2 block mx-auto"
+        >
+          Reset to center
+        </button>
+      )}
+    </section>
+  );
+}
+
 export default function SceneStyleTab({
   scene,
   onUpdateConfig,
@@ -149,6 +200,13 @@ export default function SceneStyleTab({
 
   return (
     <div className="space-y-5">
+      {scene.type !== 'canvas' && (
+        <ContentPositionSection
+          activePosition={cfg.contentPosition}
+          onSelect={(pos) => onUpdateConfig({ contentPosition: pos })}
+        />
+      )}
+
       <BackgroundPatternSection
         activePattern={cfg.backgroundPattern}
         onSelect={(pattern) => onUpdateConfig({ backgroundPattern: pattern })}

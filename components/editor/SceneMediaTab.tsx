@@ -149,6 +149,37 @@ function getMediaSlots(
       break;
     }
 
+    case 'canvas': {
+      const c = cfg.canvas ?? { elements: [] };
+      // For canvas scenes, "Add Image" creates a new canvas element
+      slots.push({
+        label: 'Add Image to Canvas',
+        description: 'Upload an image to place on the canvas',
+        currentValue: undefined,
+        accept: 'image/*',
+        maxSizeMB: 2,
+        onSet: (val) => {
+          const maxZ = c.elements.reduce((max, el) => Math.max(max, el.zIndex), 0);
+          const newElement = {
+            id: `el-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+            type: 'image' as const,
+            x: 25,
+            y: 25,
+            width: 50,
+            height: 50,
+            rotation: 0,
+            zIndex: maxZ + 1,
+            opacity: 1,
+            imageSrc: val,
+            imageObjectFit: 'cover' as const,
+          };
+          onUpdateConfig({ canvas: { elements: [...c.elements, newElement] } });
+        },
+        onRemove: () => {},
+      });
+      break;
+    }
+
     case 'gallery': {
       const c = cfg.gallery;
       const images = c?.images ?? [];

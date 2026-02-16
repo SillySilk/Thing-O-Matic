@@ -8,6 +8,7 @@ import SceneContentEditor from '@/components/wizard/SceneContentEditor';
 import SceneMediaTab from '@/components/editor/SceneMediaTab';
 import SceneStyleTab from '@/components/editor/SceneStyleTab';
 import GlobalSettingsPanel from '@/components/editor/GlobalSettingsPanel';
+import CanvasElementEditor from '@/components/editor/CanvasElementEditor';
 
 type SceneTab = 'content' | 'media' | 'style';
 type GlobalTab = 'colors' | 'format' | 'audio' | 'export';
@@ -22,6 +23,8 @@ interface PropertiesPanelProps {
   onUpdateAudio: (updates: Partial<AudioConfig>) => void;
   onUpdateScene: (sceneId: string, updates: Partial<SceneDefinition>) => void;
   onUpdateTransition: (fromSceneId: string, toSceneId: string, type: TransitionEntry['type']) => void;
+  selectedCanvasElementId?: string | null;
+  onSelectCanvasElement?: (id: string | null) => void;
 }
 
 const SCENE_TABS: SceneTab[] = ['content', 'media', 'style'];
@@ -72,15 +75,30 @@ function SceneHeader({ scene }: { scene: SceneDefinition }): React.JSX.Element {
 function ScenePanel({
   scene,
   onUpdateSceneConfig,
+  selectedCanvasElementId,
+  onSelectCanvasElement,
 }: {
   scene: SceneDefinition;
   onUpdateSceneConfig: (sceneId: string, configUpdates: Partial<SceneConfig>) => void;
+  selectedCanvasElementId?: string | null;
+  onSelectCanvasElement?: (id: string | null) => void;
 }): React.JSX.Element {
   const [sceneTab, setSceneTab] = useState<SceneTab>('content');
+  const isCanvas = scene.type === 'canvas';
 
   function renderTabContent(): React.JSX.Element {
     switch (sceneTab) {
       case 'content':
+        if (isCanvas && scene.config.canvas) {
+          return (
+            <CanvasElementEditor
+              canvasConfig={scene.config.canvas}
+              selectedElementId={selectedCanvasElementId ?? null}
+              onSelectElement={onSelectCanvasElement ?? (() => {})}
+              onUpdateConfig={(updates) => onUpdateSceneConfig(scene.id, updates)}
+            />
+          );
+        }
         return (
           <SceneContentEditor
             scene={scene}
@@ -166,11 +184,18 @@ export default function PropertiesPanel({
   onUpdateAudio,
   onUpdateScene,
   onUpdateTransition,
+  selectedCanvasElementId,
+  onSelectCanvasElement,
 }: PropertiesPanelProps): React.JSX.Element {
   return (
     <div className="flex flex-col h-full">
       {selectedScene ? (
-        <ScenePanel scene={selectedScene} onUpdateSceneConfig={onUpdateSceneConfig} />
+        <ScenePanel
+          scene={selectedScene}
+          onUpdateSceneConfig={onUpdateSceneConfig}
+          selectedCanvasElementId={selectedCanvasElementId}
+          onSelectCanvasElement={onSelectCanvasElement}
+        />
       ) : (
         <GlobalPanel
           project={project}

@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Skill(remotion-best-practices)",
+      "Bash(npm run lint)",
+      "Bash(npx tsc:*)",
+      "Bash(node node_modules/typescript/bin/tsc:*)",
+      "Bash(if not exist \"node_modules\"\" npm install)",
+      "Bash(test:*)",
+      "Bash(npm install)",
+      "Bash(npx remotion render:*)",
+      "Bash(npm install:*)",
+      "Bash(npm run dev:*)",
+      "WebSearch",
+      "Bash(grep:*)",
+      "Bash(for:*)",
+      "Bash(do sed -i 's/import { VideoConfig, DEFAULT_TEXT_EFFECTS, DEFAULT_TEXT_ANIMATION }/import { VideoConfig, DEFAULT_TEXT_ANIMATION }/g' \"$f\")",
+      "Bash(done)",
+      "Bash(npm run build:*)",
+      "Bash(echo:*)",
+      "Bash(npm run test:run:*)",
+      "Bash(git checkout:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(npx next build:*)",
+      "Bash(git rm:*)",
+      "Bash(git remote add:*)",
+      "Bash(git push:*)"
+    ]
+  }
+}

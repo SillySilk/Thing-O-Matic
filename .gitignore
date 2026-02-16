@@ -5,3 +5,19 @@ dist
 
 # Ignore the output video from Git but not videos you import into src/.
 out
+
+# Next.js
+.next
+
+# Build artifacts
+tsconfig.tsbuildinfo
+
+# IDE / editor configs
+.cursor
+.gemini
+
+# Temp files
+tmpclaude-*
+
+# Generated videos
+*.mp4

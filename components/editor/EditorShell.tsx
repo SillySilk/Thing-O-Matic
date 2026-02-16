@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useProjectConfig } from '@/lib/context/ProjectConfigContext';
 import { ProjectVideoPlayer } from '@/components/video/ProjectVideoPlayer';
 import SceneListSidebar from '@/components/editor/SceneListSidebar';
 import PropertiesPanel from '@/components/editor/PropertiesPanel';
 import MediaLibraryDrawer from '@/components/editor/MediaLibraryDrawer';
+import CanvasOverlay from '@/components/editor/CanvasOverlay';
 import { projectTemplates, TEMPLATE_CATEGORIES } from '@/lib/templates/project-templates';
 import type { TemplateCategory, ProjectTemplate } from '@/lib/templates/project-templates';
 
@@ -19,18 +20,76 @@ export default function EditorShell() {
     loadTemplate, resetProject,
   } = useProjectConfig();
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
+  const [selectedCanvasElementId, setSelectedCanvasElementId] = useState<string | null>(null);
   const [mediaDrawerOpen, setMediaDrawerOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory | 'All'>('All');
   const [mobilePanel, setMobilePanel] = useState<MobilePanel>('preview');
 
   const selectedScene = project.scenes.find((s) => s.id === selectedSceneId) ?? null;
+  const isCanvasScene = selectedScene?.type === 'canvas';
   const hasScenes = project.scenes.length > 0;
+
+  // Clear canvas element selection when switching scenes
+  useEffect(() => {
+    setSelectedCanvasElementId(null);
+  }, [selectedSceneId]);
+
+  // Delete key removes selected canvas element
+  useEffect(() => {
+    if (!isCanvasScene || !selectedCanvasElementId) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Delete' && selectedCanvasElementId && selectedScene) {
+        const canvas = selectedScene.config.canvas;
+        if (!canvas) return;
+        const newElements = canvas.elements.filter((el) => el.id !== selectedCanvasElementId);
+        updateSceneConfig(selectedScene.id, { canvas: { ...canvas, elements: newElements } });
+        setSelectedCanvasElementId(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isCanvasScene, selectedCanvasElementId, selectedScene, updateSceneConfig]);
 
   return (
     <div className="h-screen flex flex-col bg-gray-950 text-white overflow-hidden">
       {/* Header */}
       <header className="flex items-center justify-between px-4 lg:px-6 py-3 border-b border-gray-800 shrink-0">
-        <h1 className="text-lg font-semibold tracking-tight">Video Creator</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-lg font-semibold tracking-tight">Video Creator</h1>
+          {hasScenes && (
+            <>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedSceneId(null);
+                  setSelectedCanvasElementId(null);
+                }}
+                className={`px-3 py-1 text-xs rounded-md border transition-colors ${
+                  selectedSceneId === null
+                    ? 'text-blue-400 border-blue-500/50 bg-blue-500/10'
+                    : 'text-gray-400 hover:text-white border-gray-700 hover:border-gray-500 hover:bg-gray-800'
+                }`}
+                title="View project settings"
+              >
+                Project Settings
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (window.confirm('Start over? This will clear all scenes and settings.')) {
+                    resetProject();
+                    setSelectedSceneId(null);
+                    setSelectedCanvasElementId(null);
+                  }
+                }}
+                className="px-3 py-1 text-xs text-gray-400 hover:text-white rounded-md border border-gray-700 hover:border-gray-500 hover:bg-gray-800 transition-colors"
+                title="Reset project and start over"
+              >
+                New Project
+              </button>
+            </>
+          )}
+        </div>
         <div className="flex items-center gap-1">
           <button
             type="button"
@@ -77,7 +136,17 @@ export default function EditorShell() {
         {/* Center - Video preview (desktop) */}
         <main className={`hidden lg:block flex-1 overflow-y-auto ${hasScenes ? 'lg:flex items-center justify-center p-6' : 'p-6'}`}>
           {hasScenes ? (
-            <ProjectVideoPlayer project={project} className="w-full max-w-3xl" />
+            <div className="relative w-full max-w-3xl">
+              <ProjectVideoPlayer project={project} className="w-full" />
+              {isCanvasScene && selectedScene?.config.canvas && (
+                <CanvasOverlay
+                  canvasConfig={selectedScene.config.canvas}
+                  selectedElementId={selectedCanvasElementId}
+                  onSelectElement={setSelectedCanvasElementId}
+                  onUpdateConfig={(updates) => updateSceneConfig(selectedScene.id, updates)}
+                />
+              )}
+            </div>
           ) : (
             <TemplatePicker
               selectedCategory={selectedCategory}
@@ -93,7 +162,17 @@ export default function EditorShell() {
           {mobilePanel === 'preview' && (
             <div className={`h-full ${hasScenes ? 'flex items-center justify-center p-4' : 'p-4'}`}>
               {hasScenes ? (
-                <ProjectVideoPlayer project={project} className="w-full max-w-3xl" />
+                <div className="relative w-full max-w-3xl">
+                  <ProjectVideoPlayer project={project} className="w-full" />
+                  {isCanvasScene && selectedScene?.config.canvas && (
+                    <CanvasOverlay
+                      canvasConfig={selectedScene.config.canvas}
+                      selectedElementId={selectedCanvasElementId}
+                      onSelectElement={setSelectedCanvasElementId}
+                      onUpdateConfig={(updates) => updateSceneConfig(selectedScene.id, updates)}
+                    />
+                  )}
+                </div>
               ) : (
                 <TemplatePicker
                   selectedCategory={selectedCategory}
@@ -129,6 +208,8 @@ export default function EditorShell() {
                 onUpdateAudio={updateAudio}
                 onUpdateScene={updateScene}
                 onUpdateTransition={updateTransition}
+                selectedCanvasElementId={selectedCanvasElementId}
+                onSelectCanvasElement={setSelectedCanvasElementId}
               />
             </div>
           )}
@@ -146,6 +227,8 @@ export default function EditorShell() {
             onUpdateAudio={updateAudio}
             onUpdateScene={updateScene}
             onUpdateTransition={updateTransition}
+            selectedCanvasElementId={selectedCanvasElementId}
+            onSelectCanvasElement={setSelectedCanvasElementId}
           />
         </aside>
       </div>
