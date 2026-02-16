@@ -59,15 +59,31 @@ function TabBar<T extends string>({
   );
 }
 
-function SceneHeader({ scene }: { scene: SceneDefinition }): React.JSX.Element {
-  const durationSeconds = (scene.duration / 30).toFixed(1);
+function SceneHeader({
+  scene,
+  onUpdateScene,
+}: {
+  scene: SceneDefinition;
+  onUpdateScene: (sceneId: string, updates: Partial<SceneDefinition>) => void;
+}): React.JSX.Element {
+  const durationSeconds = scene.duration / 30;
 
   return (
     <div className="p-4 border-b border-gray-800 shrink-0">
       <h2 className="text-sm font-semibold text-white truncate">{scene.name}</h2>
-      <p className="text-xs text-gray-500 mt-0.5">
-        {scene.type} &middot; {durationSeconds}s
-      </p>
+      <div className="flex items-center gap-2 mt-2">
+        <label className="text-[10px] text-gray-500 shrink-0">Duration</label>
+        <input
+          type="range"
+          min={0.5}
+          max={30}
+          step={0.5}
+          value={durationSeconds}
+          onChange={(e) => onUpdateScene(scene.id, { duration: Math.round(parseFloat(e.target.value) * 30) })}
+          className="flex-1 h-1 accent-blue-500 cursor-pointer"
+        />
+        <span className="text-xs text-gray-400 w-10 text-right tabular-nums">{durationSeconds.toFixed(1)}s</span>
+      </div>
     </div>
   );
 }
@@ -75,11 +91,13 @@ function SceneHeader({ scene }: { scene: SceneDefinition }): React.JSX.Element {
 function ScenePanel({
   scene,
   onUpdateSceneConfig,
+  onUpdateScene,
   selectedCanvasElementId,
   onSelectCanvasElement,
 }: {
   scene: SceneDefinition;
   onUpdateSceneConfig: (sceneId: string, configUpdates: Partial<SceneConfig>) => void;
+  onUpdateScene: (sceneId: string, updates: Partial<SceneDefinition>) => void;
   selectedCanvasElementId?: string | null;
   onSelectCanvasElement?: (id: string | null) => void;
 }): React.JSX.Element {
@@ -124,7 +142,7 @@ function ScenePanel({
 
   return (
     <>
-      <SceneHeader scene={scene} />
+      <SceneHeader scene={scene} onUpdateScene={onUpdateScene} />
       <TabBar tabs={SCENE_TABS} activeTab={sceneTab} onTabChange={setSceneTab} />
       <div className="flex-1 overflow-y-auto p-4">
         {renderTabContent()}
@@ -193,6 +211,7 @@ export default function PropertiesPanel({
         <ScenePanel
           scene={selectedScene}
           onUpdateSceneConfig={onUpdateSceneConfig}
+          onUpdateScene={onUpdateScene}
           selectedCanvasElementId={selectedCanvasElementId}
           onSelectCanvasElement={onSelectCanvasElement}
         />
