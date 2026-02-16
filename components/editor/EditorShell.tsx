@@ -9,6 +9,8 @@ import MediaLibraryDrawer from '@/components/editor/MediaLibraryDrawer';
 import { projectTemplates, TEMPLATE_CATEGORIES } from '@/lib/templates/project-templates';
 import type { TemplateCategory, ProjectTemplate } from '@/lib/templates/project-templates';
 
+type MobilePanel = 'preview' | 'scenes' | 'properties';
+
 export default function EditorShell() {
   const {
     project, undo, redo, canUndo, canRedo,
@@ -19,6 +21,7 @@ export default function EditorShell() {
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
   const [mediaDrawerOpen, setMediaDrawerOpen] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState<TemplateCategory | 'All'>('All');
+  const [mobilePanel, setMobilePanel] = useState<MobilePanel>('preview');
 
   const selectedScene = project.scenes.find((s) => s.id === selectedSceneId) ?? null;
   const hasScenes = project.scenes.length > 0;
@@ -58,8 +61,8 @@ export default function EditorShell() {
 
       {/* Main 3-column layout */}
       <div className="flex flex-1 min-h-0">
-        {/* Left sidebar - Scene list */}
-        <aside className="w-52 border-r border-gray-800 bg-gray-900 overflow-y-auto shrink-0">
+        {/* Left sidebar - Scene list (desktop only) */}
+        <aside className="hidden lg:flex w-52 border-r border-gray-800 bg-gray-900 overflow-y-auto shrink-0 flex-col">
           <SceneListSidebar
             scenes={project.scenes}
             selectedSceneId={selectedSceneId}
@@ -71,8 +74,8 @@ export default function EditorShell() {
           />
         </aside>
 
-        {/* Center - Video preview */}
-        <main className={`flex-1 overflow-y-auto ${hasScenes ? 'flex items-center justify-center p-6' : 'p-6'}`}>
+        {/* Center - Video preview (desktop) */}
+        <main className={`hidden lg:block flex-1 overflow-y-auto ${hasScenes ? 'lg:flex items-center justify-center p-6' : 'p-6'}`}>
           {hasScenes ? (
             <ProjectVideoPlayer project={project} className="w-full max-w-3xl" />
           ) : (
@@ -85,8 +88,54 @@ export default function EditorShell() {
           )}
         </main>
 
-        {/* Right sidebar - Properties panel */}
-        <aside className="w-80 border-l border-gray-800 bg-gray-900 shrink-0">
+        {/* Mobile panel area (< lg only) */}
+        <div className="flex-1 overflow-y-auto lg:hidden">
+          {mobilePanel === 'preview' && (
+            <div className={`h-full ${hasScenes ? 'flex items-center justify-center p-4' : 'p-4'}`}>
+              {hasScenes ? (
+                <ProjectVideoPlayer project={project} className="w-full max-w-3xl" />
+              ) : (
+                <TemplatePicker
+                  selectedCategory={selectedCategory}
+                  onSelectCategory={setSelectedCategory}
+                  onSelectTemplate={(template) => loadTemplate(structuredClone(template.project))}
+                  onStartFromScratch={resetProject}
+                />
+              )}
+            </div>
+          )}
+          {mobilePanel === 'scenes' && (
+            <div className="h-full bg-gray-900">
+              <SceneListSidebar
+                scenes={project.scenes}
+                selectedSceneId={selectedSceneId}
+                onSelectScene={setSelectedSceneId}
+                onAddScene={addScene}
+                onRemoveScene={removeScene}
+                onReorderScenes={reorderScenes}
+                onUpdateScene={updateScene}
+              />
+            </div>
+          )}
+          {mobilePanel === 'properties' && (
+            <div className="h-full bg-gray-900">
+              <PropertiesPanel
+                selectedScene={selectedScene}
+                project={project}
+                onUpdateSceneConfig={updateSceneConfig}
+                onUpdateGlobalStyle={updateGlobalStyle}
+                onUpdateGlobalColors={updateGlobalColors}
+                onUpdateFormat={updateFormat}
+                onUpdateAudio={updateAudio}
+                onUpdateScene={updateScene}
+                onUpdateTransition={updateTransition}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Right sidebar - Properties panel (desktop only) */}
+        <aside className="hidden lg:flex w-80 border-l border-gray-800 bg-gray-900 shrink-0 flex-col">
           <PropertiesPanel
             selectedScene={selectedScene}
             project={project}
@@ -100,6 +149,9 @@ export default function EditorShell() {
           />
         </aside>
       </div>
+
+      {/* Mobile tab bar (< lg only) */}
+      <MobileTabBar activePanel={mobilePanel} onSelectPanel={setMobilePanel} />
 
       {/* Bottom bar - Media library drawer */}
       <div className="border-t border-gray-800 shrink-0">
@@ -249,5 +301,57 @@ function TemplateCard({ template, onSelect }: TemplateCardProps): React.ReactNod
         ))}
       </div>
     </button>
+  );
+}
+
+/* ---------- Mobile Tab Bar ---------- */
+
+const MOBILE_TABS: Array<{ panel: MobilePanel; label: string; iconPath: string }> = [
+  {
+    panel: 'scenes',
+    label: 'Scenes',
+    iconPath: 'M7 4v16M17 4v16M3 8h4m6 0h4m6 0h4M3 12h18M3 16h4m6 0h4m6 0h4',
+  },
+  {
+    panel: 'preview',
+    label: 'Preview',
+    iconPath: 'M5 3l14 9-14 9V3z',
+  },
+  {
+    panel: 'properties',
+    label: 'Properties',
+    iconPath: 'M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m6-6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2',
+  },
+];
+
+interface MobileTabBarProps {
+  activePanel: MobilePanel;
+  onSelectPanel: (panel: MobilePanel) => void;
+}
+
+function MobileTabBar({ activePanel, onSelectPanel }: MobileTabBarProps): React.ReactNode {
+  return (
+    <nav className="lg:hidden flex border-t border-gray-800 bg-gray-900 shrink-0">
+      {MOBILE_TABS.map(({ panel, label, iconPath }) => {
+        const isActive = activePanel === panel;
+        return (
+          <button
+            key={panel}
+            type="button"
+            onClick={() => onSelectPanel(panel)}
+            className={`flex-1 flex flex-col items-center gap-0.5 py-2 text-xs transition-colors ${
+              isActive
+                ? 'text-blue-400 border-t-2 border-blue-400'
+                : 'text-gray-500 hover:text-gray-300'
+            }`}
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={iconPath} />
+            </svg>
+            <span>{label}</span>
+          </button>
+        );
+      })}
+    </nav>
   );
 }
