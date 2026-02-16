@@ -4,12 +4,18 @@ import { useState } from 'react';
 import { useProjectConfig } from '@/lib/context/ProjectConfigContext';
 import { ProjectVideoPlayer } from '@/components/video/ProjectVideoPlayer';
 import SceneListSidebar from '@/components/editor/SceneListSidebar';
+import PropertiesPanel from '@/components/editor/PropertiesPanel';
 
 export default function EditorShell() {
-  const { project, undo, redo, canUndo, canRedo, addScene, removeScene, reorderScenes, updateScene } = useProjectConfig();
+  const {
+    project, undo, redo, canUndo, canRedo,
+    addScene, removeScene, reorderScenes, updateScene,
+    updateSceneConfig, updateGlobalStyle, updateGlobalColors, updateFormat, updateAudio,
+  } = useProjectConfig();
   const [selectedSceneId, setSelectedSceneId] = useState<string | null>(null);
   const [mediaDrawerOpen, setMediaDrawerOpen] = useState(false);
 
+  const selectedScene = project.scenes.find((s) => s.id === selectedSceneId) ?? null;
   const hasScenes = project.scenes.length > 0;
 
   return (
@@ -77,8 +83,16 @@ export default function EditorShell() {
         </main>
 
         {/* Right sidebar - Properties panel */}
-        <aside className="w-80 border-l border-gray-800 bg-gray-900 overflow-y-auto shrink-0">
-          <div className="p-4 text-sm text-gray-500">Properties panel</div>
+        <aside className="w-80 border-l border-gray-800 bg-gray-900 shrink-0">
+          <PropertiesPanel
+            selectedScene={selectedScene}
+            project={project}
+            onUpdateSceneConfig={updateSceneConfig}
+            onUpdateGlobalStyle={updateGlobalStyle}
+            onUpdateGlobalColors={updateGlobalColors}
+            onUpdateFormat={updateFormat}
+            onUpdateAudio={updateAudio}
+          />
         </aside>
       </div>
 

@@ -1,0 +1,145 @@
+'use client';
+
+import { useState } from 'react';
+import type { SceneDefinition, SceneConfig } from '@/lib/types/scenes';
+import type { ProjectConfig, GlobalStyle, AudioConfig } from '@/lib/types/project-config';
+import type { AspectRatio } from '@/lib/types/video-config';
+import SceneContentEditor from '@/components/wizard/SceneContentEditor';
+
+type SceneTab = 'content' | 'media' | 'style';
+type GlobalTab = 'colors' | 'format' | 'audio' | 'export';
+
+interface PropertiesPanelProps {
+  selectedScene: SceneDefinition | null;
+  project: ProjectConfig;
+  onUpdateSceneConfig: (sceneId: string, configUpdates: Partial<SceneConfig>) => void;
+  onUpdateGlobalStyle: (updates: Partial<GlobalStyle>) => void;
+  onUpdateGlobalColors: (updates: Partial<GlobalStyle['defaultColors']>) => void;
+  onUpdateFormat: (aspectRatio: AspectRatio) => void;
+  onUpdateAudio: (updates: Partial<AudioConfig>) => void;
+}
+
+const SCENE_TABS: SceneTab[] = ['content', 'media', 'style'];
+const GLOBAL_TABS: GlobalTab[] = ['colors', 'format', 'audio', 'export'];
+
+function TabBar<T extends string>({
+  tabs,
+  activeTab,
+  onTabChange,
+}: {
+  tabs: T[];
+  activeTab: T;
+  onTabChange: (tab: T) => void;
+}): React.JSX.Element {
+  return (
+    <div className="flex border-b border-gray-800 shrink-0">
+      {tabs.map((tab) => (
+        <button
+          key={tab}
+          type="button"
+          onClick={() => onTabChange(tab)}
+          className={`flex-1 text-xs capitalize py-2 border-b-2 transition-colors ${
+            tab === activeTab
+              ? 'text-blue-400 border-blue-400'
+              : 'text-gray-500 border-transparent hover:text-gray-300'
+          }`}
+        >
+          {tab}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function SceneHeader({ scene }: { scene: SceneDefinition }): React.JSX.Element {
+  const durationSeconds = (scene.duration / 30).toFixed(1);
+
+  return (
+    <div className="p-4 border-b border-gray-800 shrink-0">
+      <h2 className="text-sm font-semibold text-white truncate">{scene.name}</h2>
+      <p className="text-xs text-gray-500 mt-0.5">
+        {scene.type} &middot; {durationSeconds}s
+      </p>
+    </div>
+  );
+}
+
+function ScenePanel({
+  scene,
+  onUpdateSceneConfig,
+}: {
+  scene: SceneDefinition;
+  onUpdateSceneConfig: (sceneId: string, configUpdates: Partial<SceneConfig>) => void;
+}): React.JSX.Element {
+  const [sceneTab, setSceneTab] = useState<SceneTab>('content');
+
+  function renderTabContent(): React.JSX.Element {
+    switch (sceneTab) {
+      case 'content':
+        return (
+          <SceneContentEditor
+            scene={scene}
+            onUpdateConfig={(configUpdates) => onUpdateSceneConfig(scene.id, configUpdates)}
+          />
+        );
+      case 'media':
+        return <p className="text-sm text-gray-500">Media uploads coming soon...</p>;
+      case 'style':
+        return <p className="text-sm text-gray-500">Style overrides coming soon...</p>;
+    }
+  }
+
+  return (
+    <>
+      <SceneHeader scene={scene} />
+      <TabBar tabs={SCENE_TABS} activeTab={sceneTab} onTabChange={setSceneTab} />
+      <div className="flex-1 overflow-y-auto p-4">
+        {renderTabContent()}
+      </div>
+    </>
+  );
+}
+
+function GlobalPanel(): React.JSX.Element {
+  const [globalTab, setGlobalTab] = useState<GlobalTab>('colors');
+
+  function renderTabContent(): React.JSX.Element {
+    switch (globalTab) {
+      case 'colors':
+        return <p className="text-sm text-gray-500">Color settings coming soon...</p>;
+      case 'format':
+        return <p className="text-sm text-gray-500">Format settings coming soon...</p>;
+      case 'audio':
+        return <p className="text-sm text-gray-500">Audio settings coming soon...</p>;
+      case 'export':
+        return <p className="text-sm text-gray-500">Export settings coming soon...</p>;
+    }
+  }
+
+  return (
+    <>
+      <div className="p-4 border-b border-gray-800 shrink-0">
+        <h2 className="text-sm font-semibold text-white">Project Settings</h2>
+      </div>
+      <TabBar tabs={GLOBAL_TABS} activeTab={globalTab} onTabChange={setGlobalTab} />
+      <div className="flex-1 overflow-y-auto p-4">
+        {renderTabContent()}
+      </div>
+    </>
+  );
+}
+
+export default function PropertiesPanel({
+  selectedScene,
+  onUpdateSceneConfig,
+}: PropertiesPanelProps): React.JSX.Element {
+  return (
+    <div className="flex flex-col h-full">
+      {selectedScene ? (
+        <ScenePanel scene={selectedScene} onUpdateSceneConfig={onUpdateSceneConfig} />
+      ) : (
+        <GlobalPanel />
+      )}
+    </div>
+  );
+}
